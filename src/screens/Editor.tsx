@@ -52,8 +52,7 @@ export function Editor({ kid, sheet, workId, onSave, onKeep, onBack }: Props) {
     <div id="top"><IconButton icon="back" label="Volver" onClick={() => { engine.current?.finish(); flush.current(); onBack(); }} /><b>{sheet?.name ?? 'Hoja en blanco'}</b>
       <IconButton icon="undo" label="Deshacer" disabled={!hist[0]} onClick={() => engine.current?.undo()} /><IconButton icon="redo" label="Rehacer" disabled={!hist[1]} onClick={() => engine.current?.redo()} />
       <IconButton icon="clear" label="Empezar de nuevo" onClick={() => setDialog('clear')} /><IconButton icon="save" label="Descargar imagen" onClick={download} /></div>
-    <div id="stage" ref={stage}><div id="paper" ref={paper}><canvas id="paint" ref={paint} width={W} height={H} /><canvas id="lines" ref={lines} width={W} height={H} /></div>
-      <div id="zoom"><IconButton icon="zin" label="Acercar" onClick={() => engine.current?.zoom(1.5)} /><IconButton icon="zout" label="Alejar" onClick={() => engine.current?.zoom(1 / 1.5)} /><IconButton icon="zfit" label="Ver entero" onClick={() => engine.current?.fit()} /></div></div>
+    <div id="stage" ref={stage}><div id="paper" ref={paper}><canvas id="paint" ref={paint} width={W} height={H} /><canvas id="lines" ref={lines} width={W} height={H} /></div></div>
     <div id="opts" role="toolbar" aria-label="Opciones de la herramienta">
       {tool === 'cubo' && FILLS.map((n, i) => chip(n, set.fill === i, () => patch({ fill: i })))}
       {(tool === 'patron' || (tool === 'cubo' && set.fill === 2)) && PATTERNS.map((n, i) => chip(n, set.pattern === i, () => patch({ pattern: i })))}

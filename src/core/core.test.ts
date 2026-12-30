@@ -11,6 +11,9 @@ describe('perfiles por edad', () => {
   it('nunca esconde láminas, sea cual sea la edad', () => {
     for (const age of AGES) { const r = sheetsFor(age); expect(r.forYou.length).toBeGreaterThan(0); expect(new Set([...r.forYou, ...r.more].map(s => s.id)).size).toBe(SHEETS.length); }
   });
+  it('cada franja de edad tiene láminas propias en varias categorías', () => {
+    for (const age of [4, 8, 11]) { const r = sheetsFor(age).forYou; expect(r.length).toBeGreaterThanOrEqual(7); expect(new Set(r.map(s => s.cat)).size).toBeGreaterThanOrEqual(3); }
+  });
   it('filtra por categoría', () => {
     const r = sheetsFor(8, 'Mandalas'); expect([...r.forYou, ...r.more].every(s => s.cat === 'Mandalas')).toBe(true);
   });

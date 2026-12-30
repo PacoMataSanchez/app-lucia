@@ -127,7 +127,13 @@ export class Engine {
   /* vista */
   private place() { const v = this.view; this.paper.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
   fit() { const w = this.stage.clientWidth, h = this.stage.clientHeight; if (!w) return; const s = this.fitS = Math.min((w - 28) / W, (h - 24) / H); this.view = { s, x: (w - W * s) / 2, y: (h - H * s) / 2 }; this.place(); }
-  zoom(k: number, x = this.stage.clientWidth / 2, y = this.stage.clientHeight / 2) { const v = this.view, s = Math.max(this.fitS * .8, Math.min(this.fitS * 10, v.s * k)); v.x = x - (x - v.x) * s / v.s; v.y = y - (y - v.y) * s / v.s; v.s = s; this.place(); }
+  private zoom(k: number, x: number, y: number) { const v = this.view, s = Math.max(this.fitS * .8, Math.min(this.fitS * 10, v.s * k)); v.x = x - (x - v.x) * s / v.s; v.y = y - (y - v.y) * s / v.s; v.s = s; this.place(); }
+  /** Al soltar, la lámina vuelve a encajar: no hay botones, así que nunca debe quedar perdida fuera de la pantalla. */
+  private settle() {
+    const v = this.view, w = this.stage.clientWidth, h = this.stage.clientHeight; if (v.s < this.fitS * 1.08) { this.fit(); return; }
+    const hold = (p: number, paper: number, room: number) => paper <= room ? (room - paper) / 2 : Math.min(14, Math.max(room - paper - 14, p));
+    v.x = hold(v.x, W * v.s, w); v.y = hold(v.y, H * v.s, h); this.place();
+  }
   private listen() {
     type S = { x: number; y: number }; const on = new Map<number, S>(), stage = this.stage, o = { signal: this.abort.signal };
     let pinch: (S & { d: number }) | null = null, drawing: number | null = null, pan = false, pen = false, tap: { id: number; p: Pt; a: S } | null = null;
@@ -135,7 +141,7 @@ export class Engine {
     const map = (e: PointerEvent): Pt => { const a = at(e), v = this.view; return { x: (a.x - v.x) / v.s, y: (a.y - v.y) / v.s, p: e.pointerType === 'pen' && e.pressure ? .45 + e.pressure * .9 : 1 }; };
     const two = () => { const [a, b] = [...on.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
     stage.addEventListener('pointerdown', e => {
-      if ((e.target as Element).closest('#zoom')) return; e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch { /* evento simulado */ }
+      e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch { /* evento simulado */ }
       on.set(e.pointerId, at(e)); if (e.pointerType === 'pen') pen = true;
       if (on.size === 2) { if (this.stroke) this.cancel(); drawing = null; tap = null; pinch = two(); return; } if (on.size > 2) return;
       if (e.button === 1 || (e.pointerType === 'touch' && pen)) { pan = true; return; } if (e.button) return;
@@ -147,9 +153,9 @@ export class Engine {
       if (pan) { this.view.x += now.x - was.x; this.view.y += now.y - was.y; this.place(); return; }
       if (drawing === e.pointerId) { const l = e.getCoalescedEvents?.() ?? []; for (const c of l.length ? l : [e]) this.move(map(c)); }
     }, o);
-    const end = (e: PointerEvent) => { if (tap?.id === e.pointerId) { const a = at(e); if (e.type === 'pointerup' && Math.hypot(a.x - tap.a.x, a.y - tap.a.y) < 24) this.down(tap.p); tap = null; } on.delete(e.pointerId); if (drawing === e.pointerId) { drawing = null; this.finish(); } if (!on.size) { pinch = null; pan = false; } };
+    const end = (e: PointerEvent) => { if (tap?.id === e.pointerId) { const a = at(e); if (e.type === 'pointerup' && Math.hypot(a.x - tap.a.x, a.y - tap.a.y) < 24) this.down(tap.p); tap = null; } on.delete(e.pointerId); if (drawing === e.pointerId) { drawing = null; this.finish(); } if (!on.size) { if (pinch || pan) this.settle(); pinch = null; pan = false; } };
     stage.addEventListener('pointerup', end, o); stage.addEventListener('pointercancel', end, o);
-    stage.addEventListener('wheel', e => { e.preventDefault(); const a = at(e); this.zoom(Math.exp(-e.deltaY * .0016), a.x, a.y); }, { passive: false, signal: this.abort.signal });
+    stage.addEventListener('wheel', e => { e.preventDefault(); const a = at(e); this.zoom(Math.exp(-e.deltaY * .0016), a.x, a.y); this.settle(); }, { passive: false, signal: this.abort.signal });
     stage.addEventListener('contextmenu', e => e.preventDefault(), o);
   }
 }

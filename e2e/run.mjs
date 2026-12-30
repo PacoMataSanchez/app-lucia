@@ -38,10 +38,10 @@ const tests = {
     const [c, p] = await page({ hasTouch: true }); await enter(p, 'Sol', 8); await openSheet(p, 'gato'); const cdp = await c.newCDPSession(p);
     const t = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) }), tr = () => p.evaluate(() => document.querySelector('#paper').style.transform), a = await tr();
     await t('touchStart', [[400, 400]]); await t('touchMove', [[406, 402]]); await t('touchStart', [[400, 400], [500, 400]]); await t('touchMove', [[340, 400], [570, 410]]); await t('touchEnd', []);
-    assert.notEqual(await tr(), a); assert.equal(await painted(p), 0); await p.click('#zfit'); await t('touchStart', [[300, 400]]); await t('touchMove', [[420, 470]]); await t('touchEnd', []); assert(await painted(p) > 0, 'un dedo pinta'); await c.close();
+    assert.notEqual(await tr(), a); assert.equal(await painted(p), 0); await t('touchStart', [[400, 400], [600, 400]]); await t('touchMove', [[490, 400], [510, 400]]); await t('touchEnd', []); assert.equal(await tr(), a, 'al alejar vuelve a encajar'); assert.equal(await p.locator('#zoom').count(), 0); await t('touchStart', [[300, 400]]); await t('touchMove', [[420, 470]]); await t('touchEnd', []); assert(await painted(p) > 0, 'un dedo pinta'); await c.close();
   },
   async 'la edad ajusta la app sin quitar nada'() {
-    const [c, p] = await page(); await enter(p, 'Pau', 4); assert.equal(await p.locator('.sheet').count(), 13); await openSheet(p, 'dino'); assert.equal(await p.locator('#tray button').count(), 8);
+    const [c, p] = await page(); await enter(p, 'Pau', 4); assert.equal(await p.locator('.sheet').count(), 33); await openSheet(p, 'dino'); assert.equal(await p.locator('#tray button').count(), 8);
     await p.click('[data-t=mas]'); assert.equal(await p.locator('#tray button').count(), 13); await p.click('#back'); await p.click('#toWho'); await p.click('#adult');
     const [a, b] = (await p.textContent('#gate label')).match(/\d+/g); await p.fill('#gateA', '1'); await p.click('#gate .btn:not(.alt)'); assert(await p.isVisible('text=No es correcto'));
     await p.fill('#gateA', String(a * b)); await p.click('#gate .btn:not(.alt)'); await p.selectOption('#adList select', '11'); await p.click('#adX'); assert.match(await p.textContent('.kid'), /11 años/); await c.close();
@@ -50,6 +50,17 @@ const tests = {
     for (const [w, h] of [[360, 740], [844, 390], [820, 1180]]) { const [c, p] = await page({ viewport: { width: w, height: h } }); await enter(p, 'Mar', 8); await openSheet(p, 'hada'); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const r = await p.locator('#paper').boundingBox(); assert(r.width > 250, `papel de ${Math.round(r.width)} px a ${w}x${h}`); await p.screenshot({ path: `${out}/${w}x${h}.png` }); await c.close(); }
   }
   ,
+  async 'la pantalla no se amplía'() {
+    const { defaultBrowserType: _, ...phone } = devices['iPhone 13'], [c, p] = await page(phone);
+    // Safari no respeta el límite de la etiqueta viewport: se quita aquí para comprobar que basta con el CSS.
+    await p.route('**/', async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/,maximum-scale=1|,user-scalable=no/g, '') }); }); await p.evaluate(async () => { for (const s of await navigator.serviceWorker.getRegistrations()) await s.unregister(); }); await p.reload(); assert(!(await p.getAttribute('meta[name=viewport]', 'content')).includes('maximum'));
+    const cdp = await c.newCDPSession(p), scale = () => p.evaluate(() => visualViewport.scale);
+    const touch = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l }), two = g => [{ x: 190 - g, y: 300, id: 0 }, { x: 190 + g, y: 300, id: 1 }];
+    const pinch = async where => { await touch('touchStart', two(30)); for (let k = 1; k <= 12; k++) { await touch('touchMove', two(30 + k * 10)); await p.waitForTimeout(16); } await touch('touchEnd', []); await p.waitForTimeout(200); assert.equal(await scale(), 1, `pellizco en ${where}`); };
+    await pinch('perfiles'); await enter(p, 'Noa', 8); await p.waitForSelector('.sheet'); await pinch('inicio'); const y = () => p.evaluate(() => document.querySelector('#list').scrollTop);
+    await touch('touchStart', [{ x: 190, y: 500 }]); for (let k = 1; k <= 10; k++) { await touch('touchMove', [{ x: 190, y: 500 - k * 25 }]); await p.waitForTimeout(16); } await touch('touchEnd', []); await p.waitForTimeout(300); assert(await y() > 50, `la lista se desplaza (${await y()})`); await p.evaluate(() => { document.querySelector('#list').scrollTop = 0; });
+    await openSheet(p, 'gato'); await pinch('el dibujo'); await c.close();
+  },
   async 'iPhone 13: pinta con el dedo, guarda y cabe girado'() {
     const { defaultBrowserType: _, ...phone } = devices['iPhone 13'], [c, p] = await page(phone); await enter(p, 'Iris', 8); await openSheet(p, 'gato');
     const tap = async (x, y) => p.touchscreen.tap(...await at(p, x, y));
@@ -61,6 +72,6 @@ const tests = {
   }
 };
 let failed = 0;
-await Promise.all(Object.entries(tests).filter(([n]) => !safari || n.startsWith('iPhone')).map(async ([n, f]) => { try { await f(); console.log('✓', n); } catch (e) { failed++; console.error('✗', n, '\n ', e.message); } }));
+await Promise.all(Object.entries(tests).filter(([n]) => (!process.env.SOLO || n.includes(process.env.SOLO)) && (!safari || n.startsWith('iPhone'))).map(async ([n, f]) => { try { await f(); console.log('✓', n); } catch (e) { failed++; console.error('✗', n, '\n ', e.message); } }));
 if (errors.length) { failed++; console.error('Errores en la página:', errors); }
 await browser.close(); await server.close(); process.exit(failed ? 1 : 0);

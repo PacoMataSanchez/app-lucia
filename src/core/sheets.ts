@@ -1,28 +1,14 @@
 // Láminas originales. Lienzo 1400 x 1050. Las formas se pintan de atrás a delante en blanco con borde negro;
 // la app convierte lo negro en la capa de línea y lo blanco en zonas para colorear.
+import { P, L, C, E, G, M, K, eye, smile, U, cloud, star, heart, ring, flower, stem, drop, W } from './draw';
+import { MORE } from './sheets-more';
+
 export type Level = 1 | 2 | 3;
 export interface Sheet { id: string; name: string; cat: string; lv: Level; w: number; svg: string }
-type Circle = [number, number, number];
+
+export type Draft = Omit<Sheet, 'svg'> & { s: string };
 
 export const SHEETS: Sheet[] = (() => {
-  const P = (d: string, a = '') => `<path d="${d}" ${a}/>`;
-  const L = (d: string, w?: number) => `<path d="${d}" fill="none" ${w ? `stroke-width="${w}"` : ''}/>`;
-  const C = (x: number, y: number, r: number, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
-  const E = (x: number, y: number, rx: number, ry: number, t = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${t} ${x} ${y})"/>`;
-  const G = (s: string, t: string) => `<g transform="${t}">${s}</g>`;
-  const M = (s: string) => s + G(s, 'translate(1400 0) scale(-1 1)');
-  const K = 'fill="#000" stroke="none"', W = 'fill="#fff" stroke="none"';
-  const eye = (x: number, y: number, r: number) => C(x, y, r, K) + C(x - r * .3, y - r * .35, r * .36, W) + C(x + r * .35, y + r * .35, r * .17, W);
-  const smile = (x: number, y: number, r: number) => L(`M${x - r} ${y} Q${x - r / 2} ${y + r * .9} ${x} ${y} Q${x + r / 2} ${y + r * .9} ${x + r} ${y}`);
-  const U = (cs: Circle[], w = 14) => cs.map(c => C(c[0], c[1], c[2], `stroke-width="${w}"`)).join('') + cs.map(c => C(c[0], c[1], c[2], W)).join('');
-  const cloud = (x: number, y: number, s: number, w?: number) => U([[x - 95 * s, y, 50 * s], [x - 30 * s, y - 38 * s, 66 * s], [x + 50 * s, y - 20 * s, 58 * s], [x + 110 * s, y + 6 * s, 42 * s], [x + 10 * s, y + 18 * s, 52 * s]], w);
-  const star = (x: number, y: number, r: number, k = .48, n = 5, t = -90) => P(Array.from({ length: n * 2 }, (_, i) => { const a = (t + i * 180 / n) * Math.PI / 180, q = i % 2 ? r * k : r; return `${i ? 'L' : 'M'}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z');
-  const heart = (x: number, y: number, s: number, t = 0) => G(P('M0 30 C-60 -10 -40 -50 -14 -46 Q-3 -44 0 -28 Q3 -44 14 -46 C40 -50 60 -10 0 30Z', `stroke-width="${7 / s}"`), `translate(${x} ${y}) rotate(${t}) scale(${s})`);
-  const ring = (n: number, f: (i: number) => string, off = 0) => Array.from({ length: n }, (_, i) => G(f(i), `rotate(${off + i * 360 / n} 700 525)`)).join('');
-  const flower = (x: number, y: number, r: number, n = 6, t = 0) => Array.from({ length: n }, (_, i) => G(E(0, -r * .62, r * .34, r * .46), `translate(${x} ${y}) rotate(${t + i * 360 / n})`)).join('') + C(x, y, r * .3);
-  const stem = (x: number, y: number, h: number) => L(`M${x} ${y} V${y + h}`) + P(`M${x} ${y + h * .75} q-50 -10 -58 -52 q50 4 58 52Z`) + P(`M${x} ${y + h * .85} q50 -10 58 -52 q-50 4 -58 52Z`);
-  const drop = (x: number, y: number, s: number, t = 0) => G(P('M0 -40 C24 -6 30 8 30 22 A30 30 0 0 1 -30 22 C-30 8 -24 -6 0 -40Z', `stroke-width="${7 / s}"`), `translate(${x} ${y}) rotate(${t}) scale(${s})`);
-
   const cat = C(700, 470, 440) + star(180, 190, 60) + star(1220, 200, 60) + heart(150, 480, 1.1, -12) + heart(1250, 480, 1.1, 12)
     + `<g fill="none" stroke-width="84">${L('M1010 640 C1230 570 1230 830 950 800', 84)}</g><g stroke="#fff">${L('M1010 640 C1230 570 1230 830 950 800', 70)}</g>`
     + M(P('M480 370 C450 220 470 130 505 95 C590 130 640 180 670 240Z') + P('M512 300 C500 230 508 180 522 158 C565 180 590 205 606 235Z'))
@@ -143,7 +129,7 @@ export const SHEETS: Sheet[] = (() => {
     + flower(480, 240, 58, 6) + flower(570, 175, 66, 6) + flower(680, 145, 72, 7) + flower(795, 160, 66, 6) + flower(895, 220, 58, 6)
     + [[130, 960, 70, 6], [300, 990, 55, 5], [1120, 985, 60, 5], [1280, 960, 72, 7]].map(([x, y, r, n]) => flower(x, y, r, n)).join('');
 
-  const list: (Omit<Sheet, 'svg'> & { s: string })[] = [
+  const list: Draft[] = [
     { id: 'gato', name: 'Gatito en su taza', cat: 'Animales', lv: 2, w: 7, s: cat },
     { id: 'hada', name: 'Hada de las flores', cat: 'Fantasía', lv: 2, w: 6, s: fairy },
     { id: 'unicornio', name: 'Unicornio en las nubes', cat: 'Fantasía', lv: 2, w: 7, s: unicorn },
@@ -157,5 +143,5 @@ export const SHEETS: Sheet[] = (() => {
     { id: 'ballena', name: 'Ballena salpicona', cat: 'Animales', lv: 1, w: 11, s: whale },
     { id: 'oso', name: 'Osito con globos', cat: 'Animales', lv: 1, w: 11, s: bear }
   ];
-  return list.map(({ s, ...o }) => ({ ...o, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1050" viewBox="0 0 1400 1050"><g fill="#fff" stroke="#000" stroke-width="${o.w}" stroke-linejoin="round" stroke-linecap="round"><rect x="-9" y="-9" width="1418" height="1068" stroke="none"/>${s}</g></svg>` }));
+  return [...list, ...MORE].map(({ s, ...o }) => ({ ...o, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1050" viewBox="0 0 1400 1050"><g fill="#fff" stroke="#000" stroke-width="${o.w}" stroke-linejoin="round" stroke-linecap="round"><rect x="-9" y="-9" width="1418" height="1068" stroke="none"/>${s}</g></svg>` }));
 })();
