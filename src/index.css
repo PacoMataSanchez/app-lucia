@@ -70,7 +70,7 @@ input[type=text],input[type=number]{height:54px;border:3px solid var(--ink);bord
 #edit{grid-template:"top" auto "stage" minmax(0,1fr) "opts" auto "side" auto "tray" auto/minmax(0,1fr)}
 #side,.c #side{width:auto;flex-direction:row;align-items:center;padding:0 12px 10px;overflow-x:auto;overflow-y:hidden}
 #now{width:92px;height:52px;border-radius:26px;font-size:15px}
-.sw,.a .sw,.c .sw{display:flex}.sw button{width:44px;height:44px;flex:none}#side p{display:none}#zoom{display:flex}#zoom .ic{width:42px;height:42px}}
+.sw,.a .sw,.c .sw{display:flex;flex:none}#rec{flex:none}.sw button{width:44px;height:44px;flex:none}#side p{display:none}#zoom{display:flex}#zoom .ic{width:42px;height:42px}}
 @media(max-width:700px){#who>div{grid-template-columns:minmax(0,1fr)}#hero{max-width:210px;margin:auto}#top b{font-size:16px}#top{gap:6px;padding:6px 8px}:root{--t:44px}.a{--t:46px}}
 @media(max-height:560px) and (orientation:landscape){.view{--t:42px}
 #edit{grid-template:"top opts side" auto "stage stage side" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}#top b{display:none}#top{padding:5px 8px}

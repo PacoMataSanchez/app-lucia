@@ -1,13 +1,13 @@
 // Prueba la versión compilada en un navegador real: pintar, deshacer, guardar, dedos, perfiles, tamaños y sin conexión.
-// Uso: npm run build && npm run e2e
+// Uso: npm run build && npm run e2e. Con ENGINE=webkit prueba solo el iPhone 13, con el motor de Safari.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { chromium, devices, webkit } from 'playwright';
 import { preview } from 'vite';
 
 const out = 'e2e/salida'; mkdirSync(out, { recursive: true });
 const server = await preview({ preview: { port: 4199, strictPort: true }, logLevel: 'error' }), url = 'http://localhost:4199/';
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+const safari = process.env.ENGINE === 'webkit', browser = await (safari ? webkit : chromium).launch({ executablePath: (!safari && process.env.CHROME_PATH) || undefined });
 const errors = [];
 const page = async o => { const c = await browser.newContext({ viewport: { width: 1180, height: 820 }, ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); return [c, p]; };
 const painted = p => p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
@@ -47,8 +47,18 @@ const tests = {
   async 'cabe en móvil y tablet'() {
     for (const [w, h] of [[360, 740], [844, 390], [820, 1180]]) { const [c, p] = await page({ viewport: { width: w, height: h } }); await enter(p, 'Mar', 8); await openSheet(p, 'hada'); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const r = await p.locator('#paper').boundingBox(); assert(r.width > 250, `papel de ${Math.round(r.width)} px a ${w}x${h}`); await p.screenshot({ path: `${out}/${w}x${h}.png` }); await c.close(); }
   }
+  ,
+  async 'iPhone 13: pinta con el dedo, guarda y cabe girado'() {
+    const { defaultBrowserType: _, ...phone } = devices['iPhone 13'], [c, p] = await page(phone); await enter(p, 'Iris', 8); await openSheet(p, 'gato');
+    const tap = async (x, y) => p.touchscreen.tap(...await at(p, x, y));
+    await p.tap('[data-t=cubo]'); await tap(60, 60); assert(await painted(p) > 200000, 'el relleno pinta el fondo'); await p.tap('[data-t=rotulador]');
+    const n = await print(p); await drag(p, [520, 340], [860, 360]); assert.notEqual(await print(p), n, 'el rotulador pinta'); await p.waitForTimeout(1500); const before = await print(p);
+    assert(await p.evaluate(() => { const l = [...document.querySelectorAll('#side .sw button')].map(b => b.getBoundingClientRect()); return l.every((r, i) => !i || r.left >= l[i - 1].right - 1); }), 'los colores no se tapan');
+    await p.screenshot({ path: `${out}/iphone.png` }); await p.reload(); await p.tap('.kid'); await p.tap('.sheet[data-w]'); await p.waitForSelector('#edit'); await p.waitForTimeout(800); assert.equal(await print(p), before, 'el dibujo guardado es idéntico');
+    await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(400); const r = await p.locator('#paper').boundingBox(); assert(r.height > 180 && r.y >= 0, `papel de ${Math.round(r.height)} px de alto`); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: `${out}/iphone-girado.png` }); await c.close();
+  }
 };
 let failed = 0;
-await Promise.all(Object.entries(tests).map(async ([n, f]) => { try { await f(); console.log('✓', n); } catch (e) { failed++; console.error('✗', n, '\n ', e.message); } }));
+await Promise.all(Object.entries(tests).filter(([n]) => !safari || n.startsWith('iPhone')).map(async ([n, f]) => { try { await f(); console.log('✓', n); } catch (e) { failed++; console.error('✗', n, '\n ', e.message); } }));
 if (errors.length) { failed++; console.error('Errores en la página:', errors); }
 await browser.close(); await server.close(); process.exit(failed ? 1 : 0);

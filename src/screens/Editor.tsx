@@ -40,7 +40,11 @@ export function Editor({ kid, sheet, workId, onSave, onKeep, onBack }: Props) {
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 2200); return () => clearTimeout(t); }, [msg]);
 
   const pick = (c: string) => patch({ color: c, ...(tool === 'goma' && { tool: prev.current }) });
-  const download = () => engine.current!.flatten().toBlob(b => { if (!b) return setMsg('No se ha descargado'); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${sheet?.id ?? 'dibujo'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }, 'image/png');
+  const download = () => engine.current!.flatten().toBlob(b => { if (!b) return setMsg('No se ha descargado');
+    // En iPhone y iPad, «Guardar imagen» solo existe dentro de la hoja de compartir.
+    const file = new File([b], `${sheet?.id ?? 'dibujo'}.png`, { type: 'image/png' }), ios = /iPhone|iPad/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    if (ios && navigator.canShare?.({ files: [file] })) return void navigator.share({ files: [file] }).catch((e: Error) => { if (e.name !== 'AbortError') setMsg('No se ha guardado'); });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${sheet?.id ?? 'dibujo'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }, 'image/png');
   const chip = (label: string, on: boolean, act: () => void, svg?: string) => <button className="chip" key={label} aria-pressed={on} aria-label={label} onClick={act}>{svg ? <svg viewBox="-46 -46 92 92" aria-hidden="true"><path d={svg} fill="currentColor" /></svg> : label}</button>;
   const strokes = tool !== 'cubo' && tool !== 'gota', ids = more ? TOOL_IDS : EASY, mine = kid.mine ?? [];
 
