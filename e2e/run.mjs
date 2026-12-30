@@ -41,7 +41,7 @@ const tests = {
     assert.notEqual(await tr(), a); assert.equal(await painted(p), 0); await t('touchStart', [[400, 400], [600, 400]]); await t('touchMove', [[490, 400], [510, 400]]); await t('touchEnd', []); assert.equal(await tr(), a, 'al alejar vuelve a encajar'); assert.equal(await p.locator('#zoom').count(), 0); await t('touchStart', [[300, 400]]); await t('touchMove', [[420, 470]]); await t('touchEnd', []); assert(await painted(p) > 0, 'un dedo pinta'); await c.close();
   },
   async 'la edad ajusta la app sin quitar nada'() {
-    const [c, p] = await page(); await enter(p, 'Pau', 4); assert.equal(await p.locator('.sheet').count(), 33); await openSheet(p, 'dino'); assert.equal(await p.locator('#tray button').count(), 8);
+    const [c, p] = await page(); await enter(p, 'Pau', 4); assert.equal(await p.locator('.sheet').count(), 55); await openSheet(p, 'dino'); assert.equal(await p.locator('#tray button').count(), 8);
     await p.click('[data-t=mas]'); assert.equal(await p.locator('#tray button').count(), 13); await p.click('#back'); await p.click('#toWho'); await p.click('#adult');
     const [a, b] = (await p.textContent('#gate label')).match(/\d+/g); await p.fill('#gateA', '1'); await p.click('#gate .btn:not(.alt)'); assert(await p.isVisible('text=No es correcto'));
     await p.fill('#gateA', String(a * b)); await p.click('#gate .btn:not(.alt)'); await p.selectOption('#adList select', '11'); await p.click('#adX'); assert.match(await p.textContent('.kid'), /11 años/); await c.close();
@@ -68,7 +68,14 @@ const tests = {
     const n = await print(p); await drag(p, [520, 340], [860, 360]); assert.notEqual(await print(p), n, 'el rotulador pinta'); await p.waitForTimeout(1500); const before = await pixels(p);
     assert(await p.evaluate(() => { const l = [...document.querySelectorAll('#side .sw button')].map(b => b.getBoundingClientRect()); return l.every((r, i) => !i || r.left >= l[i - 1].right - 1); }), 'los colores no se tapan');
     await p.screenshot({ path: `${out}/iphone.png` }); await p.reload(); await p.tap('.kid'); await p.tap('.sheet[data-w]'); await p.waitForSelector('#edit'); await p.waitForTimeout(800); const after = await pixels(p); let max = 0, count = 0; for (let i = 0; i < before.length; i++) { const d = Math.abs(before[i] - after[i]); if (d) count++; if (d > max) max = d; } assert(max <= 2, `el dibujo guardado cambia: ${count} valores, hasta ${max} niveles`); console.log(`  guardado: ${count} valores distintos, máximo ${max}`);
-    await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(400); const r = await p.locator('#paper').boundingBox(); assert(r.height > 180 && r.y >= 0, `papel de ${Math.round(r.height)} px de alto`); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: `${out}/iphone-girado.png` }); await c.close();
+    for (const [w, h, min] of [[750, 342, 290], [844, 390, 330], [667, 331, 230]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); const r = await p.locator('#paper').boundingBox(); assert(r.height > min && r.y >= 0 && r.y + r.height <= h, `papel de ${Math.round(r.height)} px de alto a ${w}x${h}`);
+      for (const sel of ['#back', '#undo', '#clear', '#save', '#sz', '#now']) { const q = await p.locator(sel).boundingBox(); assert(q && q.x >= 0 && q.y >= 0 && q.x + q.width <= w + 1 && q.y + q.height <= h + 1, `${sel} a la vista a ${w}x${h}`); }
+    }
+    const turned = await pixels(p); assert(turned.every((v, i) => Math.abs(v - before[i]) <= 2), 'girar no cambia el dibujo');
+    const m = await print(p); await drag(p, [300, 800], [420, 860]); assert.notEqual(await print(p), m, 'girado también pinta');
+    await p.tap('[data-t=copiar], [data-t=gota]'); assert.equal(await p.getAttribute('[data-t=gota]', 'aria-pressed'), 'true', 'la última herramienta se alcanza'); await p.tap('[data-t=rotulador]');
+    await p.tap('#now'); assert(await p.evaluate(() => { const d = document.querySelector('dialog'); return d.scrollHeight <= d.clientHeight + 1; }), 'el selector de color cabe sin desplazar'); await p.tap('text=Usar este color'); await p.setViewportSize({ width: 750, height: 342 }); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: `${out}/iphone-girado.png` }); await c.close();
   }
 };
 let failed = 0;

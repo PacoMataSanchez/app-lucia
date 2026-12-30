@@ -126,7 +126,7 @@ export class Engine {
 
   /* vista */
   private place() { const v = this.view; this.paper.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
-  fit() { const w = this.stage.clientWidth, h = this.stage.clientHeight; if (!w) return; const s = this.fitS = Math.min((w - 28) / W, (h - 24) / H); this.view = { s, x: (w - W * s) / 2, y: (h - H * s) / 2 }; this.place(); }
+  fit() { const w = this.stage.clientWidth, h = this.stage.clientHeight; if (!w) return; const m = Math.min(28, w * .05, h * .06), s = this.fitS = Math.min((w - m) / W, (h - m) / H); this.view = { s, x: (w - W * s) / 2, y: (h - H * s) / 2 }; this.place(); }
   private zoom(k: number, x: number, y: number) { const v = this.view, s = Math.max(this.fitS * .8, Math.min(this.fitS * 10, v.s * k)); v.x = x - (x - v.x) * s / v.s; v.y = y - (y - v.y) * s / v.s; v.s = s; this.place(); }
   /** Al soltar, la lámina vuelve a encajar: no hay botones, así que nunca debe quedar perdida fuera de la pantalla. */
   private settle() {

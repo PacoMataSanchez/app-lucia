@@ -1,7 +1,7 @@
 # Tareas
 
 ## Hecho
-- 32 láminas originales en seis categorías y hoja en blanco
+- 54 láminas originales en siete categorías y hoja en blanco
 - 13 herramientas, cualquier color, espejo y mandala, ayuda para no salirse
 - Perfiles por edad, galería, guardado automático, zona de adultos
 - PWA instalable y uso sin conexión

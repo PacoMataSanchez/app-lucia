@@ -33,7 +33,7 @@ input[type=text],input[type=number]{height:54px;border:3px solid var(--ink);bord
 .tabs button{flex:none;min-height:46px;padding:6px 18px;border-radius:23px;background:var(--sun2);font-weight:700}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
 #list{flex:1;overflow-y:auto;background:#fff;border-radius:32px 32px 0 0;padding:22px clamp(16px,3vw,36px) 48px}
 #list h2{margin:4px 0 14px}#list section+section{margin-top:34px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,40vw),1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,40vw),1fr));gap:20px;align-items:start}
 .sheet{text-align:start;font-weight:700;border-radius:22px;background:var(--desk);padding:10px 10px 12px;display:block;width:100%}
 .sheet img,.sheet i{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;background:#fff;margin-bottom:8px;object-fit:cover;pointer-events:none}
 .sheet i{background:conic-gradient(from 20deg at 50% 50%,#ff4f5e,#ff9a2e,#ffcb2e,#4bc95f,#29b8e8,#6a5cff,#ff5fc0,#ff4f5e)}
@@ -72,10 +72,6 @@ input[type=text],input[type=number]{height:54px;border:3px solid var(--ink);bord
 #now{width:92px;height:52px;border-radius:26px;font-size:15px}
 .sw,.a .sw,.c .sw{display:flex;flex:none}#rec{flex:none}.sw button{width:44px;height:44px;flex:none}#side p{display:none}}
 @media(max-width:700px){#who>div{grid-template-columns:minmax(0,1fr)}#hero{max-width:210px;margin:auto}#top b{font-size:16px}#top{gap:6px;padding:6px 8px}:root{--t:44px}.a{--t:46px}}
-@media(max-height:560px) and (orientation:landscape){.view{--t:42px}
-#edit{grid-template:"top opts side" auto "stage stage side" minmax(0,1fr) "tray tray tray" auto/auto minmax(0,1fr) auto}#top b{display:none}#top{padding:5px 8px}
-#side,.c #side,.a #side{width:178px;flex-direction:column;align-items:stretch;overflow:hidden auto;padding:6px 10px}.sw,.a .sw,.c .sw{display:grid;grid-template-columns:repeat(4,1fr)}.sw button{width:auto;height:auto}#now{width:auto;height:44px}
-#opts{min-height:0;padding:4px 6px}#tray,.a #tray{height:76px}#home header{padding-block:8px 4px}#home header .btn{min-height:44px;padding-block:6px}}
 dialog{border:0;border-radius:28px;padding:24px;background:#fff;color:var(--ink);width:min(430px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto}dialog::backdrop{background:#2a1a4fa8}
 dialog h2{margin-bottom:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 #sv{position:relative;height:210px;border-radius:18px;touch-action:none;background:linear-gradient(#0000,#000),linear-gradient(90deg,#fff,var(--h))}
@@ -86,3 +82,19 @@ dialog h2{margin-bottom:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-to
 #msg{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:24px;padding:10px 20px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}#msg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .btn.soft{background:var(--desk)}.row.flat{margin:0}#tray .art{display:contents}#home header #me{border-radius:50%}
+/* móvil girado: el dibujo ocupa todo el alto; acciones y herramientas a la izquierda, opciones y colores a la derecha */
+@media(max-height:560px) and (orientation:landscape){.view,.a{--t:42px}
+#edit{grid-template:"top tray stage opts" auto "top tray stage side" minmax(0,1fr)/54px 84px minmax(0,1fr) 196px}
+#top{flex-direction:column;padding:8px 6px;gap:8px;overflow-y:auto}#top b{display:none}#top .ic:first-child{margin-bottom:auto}
+#tray,.a #tray{flex-direction:column;height:auto;padding:4px 8px 4px 0;gap:4px;overflow:hidden auto;box-shadow:inset -6px 0 0 #e0a500}
+#tray button,.a #tray button,.c #tray button{flex:0 0 62px;width:100%;height:62px;padding-top:9px;font-size:13px}#tray [aria-pressed=true],.a #tray [aria-pressed=true]{padding-top:0}
+#tray svg,.a #tray svg{width:46px;height:96px}#tray [data-t=cubo] svg{margin-top:-22px}#tray [data-t=cubo] .tag{margin-bottom:4px}
+#opts{flex-wrap:wrap;gap:6px;min-height:0;max-height:46vh;padding:8px 10px 6px;overflow:hidden auto}#opts label{width:100%;height:38px;padding:0 12px;font-size:14px;justify-content:space-between}#opts input{width:auto;flex:1}
+.chip{flex:1 0 auto!important;height:38px;padding:0 8px;font-size:13px;justify-content:center}#opts p{font-size:14px}
+#side,.c #side,.a #side{width:auto;flex-direction:column;align-items:stretch;gap:8px;overflow:hidden auto;padding:4px 10px 8px}#now{width:auto;height:42px}
+.sw,.a .sw,.c .sw{display:grid;grid-template-columns:repeat(4,1fr)}.sw button{width:auto;height:auto}
+#home{display:grid;grid-template:"head tabs" auto "list list" minmax(0,1fr)/auto minmax(0,1fr);align-items:center}#home header{padding:8px 0 8px 16px;gap:10px;flex-wrap:nowrap}#home header>svg,#me svg{width:42px;height:42px}#home h1{font-size:20px;white-space:nowrap}#home header .btn{min-height:42px;padding:4px 14px;font-size:15px}
+.tabs{padding:8px 16px}.tabs button{min-height:42px;padding:4px 14px}#list{grid-area:list;align-self:stretch;border-radius:22px 22px 0 0;padding:14px 16px 28px}#list section+section{margin-top:22px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#who{padding:14px 20px}#who>div{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:start;gap:24px}#who h1{font-size:28px}#hero{max-width:none;margin:8px 0 0;position:sticky;top:8px}form{gap:10px;margin-top:10px}.kids{margin-top:12px}.ages button{width:42px;height:42px}.avs svg{width:44px;height:44px}
+dialog{width:min(640px,calc(100vw - 24px));padding:16px 20px}dialog h2{font-size:21px;margin-bottom:8px}.row{margin-top:12px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;grid-template-rows:auto auto 1fr}.pick #sv{grid-row:1/4;height:min(210px,56vh)}.pick #hue{margin:4px 14px 0}.pick .row{align-content:end}.pick .btn{flex:1;padding-inline:10px;white-space:nowrap;min-height:46px}
+#msg{bottom:16px}}

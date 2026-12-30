@@ -1,6 +1,7 @@
 // Láminas originales. Lienzo 1400 x 1050. Las formas se pintan de atrás a delante en blanco con borde negro;
 // la app convierte lo negro en la capa de línea y lo blanco en zonas para colorear.
 import { P, L, C, E, G, M, K, eye, smile, U, cloud, star, heart, ring, flower, stem, drop, W } from './draw';
+import { FEST } from './sheets-fest';
 import { MORE } from './sheets-more';
 
 export type Level = 1 | 2 | 3;
@@ -143,5 +144,5 @@ export const SHEETS: Sheet[] = (() => {
     { id: 'ballena', name: 'Ballena salpicona', cat: 'Animales', lv: 1, w: 11, s: whale },
     { id: 'oso', name: 'Osito con globos', cat: 'Animales', lv: 1, w: 11, s: bear }
   ];
-  return [...list, ...MORE].map(({ s, ...o }) => ({ ...o, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1050" viewBox="0 0 1400 1050"><g fill="#fff" stroke="#000" stroke-width="${o.w}" stroke-linejoin="round" stroke-linecap="round"><rect x="-9" y="-9" width="1418" height="1068" stroke="none"/>${s}</g></svg>` }));
+  return [...list, ...MORE, ...FEST].map(({ s, ...o }) => ({ ...o, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1050" viewBox="0 0 1400 1050"><g fill="#fff" stroke="#000" stroke-width="${o.w}" stroke-linejoin="round" stroke-linecap="round"><rect x="-9" y="-9" width="1418" height="1068" stroke="none"/>${s}</g></svg>` }));
 })();
