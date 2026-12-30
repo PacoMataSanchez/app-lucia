@@ -12,6 +12,8 @@ const errors = [];
 const page = async o => { const c = await browser.newContext({ viewport: { width: 1180, height: 820 }, ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); return [c, p]; };
 const painted = p => p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
 const print = p => p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data; let h = 7; for (const v of d) h = (h * 31 + v) | 0; return h; });
+// Píxeles ya multiplicados por su transparencia: lo que se ve. Al guardar en PNG, los bordes suaves pueden variar en un nivel de redondeo.
+const pixels = async p => Buffer.from(await p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data, o = new Uint8Array(d.length); for (let i = 0; i < d.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = Math.round(d[i + k] * d[i + 3] / 255); o[i + 3] = d[i + 3]; } let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); }), 'base64');
 const at = async (p, x, y) => { const r = await p.locator('#paper').boundingBox(); return [r.x + x * r.width / 1400, r.y + y * r.height / 1050]; };
 const drag = async (p, a, b) => { await p.mouse.move(...await at(p, ...a)); await p.mouse.down(); await p.mouse.move(...await at(p, ...b), { steps: 12 }); await p.mouse.up(); };
 const enter = async (p, name, age) => { await p.fill('#nm', name); await p.click(`.ages [data-n="${age}"]`); await p.click('text=A pintar'); };
@@ -52,9 +54,9 @@ const tests = {
     const { defaultBrowserType: _, ...phone } = devices['iPhone 13'], [c, p] = await page(phone); await enter(p, 'Iris', 8); await openSheet(p, 'gato');
     const tap = async (x, y) => p.touchscreen.tap(...await at(p, x, y));
     await p.tap('[data-t=cubo]'); await tap(60, 60); assert(await painted(p) > 200000, 'el relleno pinta el fondo'); await p.tap('[data-t=rotulador]');
-    const n = await print(p); await drag(p, [520, 340], [860, 360]); assert.notEqual(await print(p), n, 'el rotulador pinta'); await p.waitForTimeout(1500); const before = await print(p);
+    const n = await print(p); await drag(p, [520, 340], [860, 360]); assert.notEqual(await print(p), n, 'el rotulador pinta'); await p.waitForTimeout(1500); const before = await pixels(p);
     assert(await p.evaluate(() => { const l = [...document.querySelectorAll('#side .sw button')].map(b => b.getBoundingClientRect()); return l.every((r, i) => !i || r.left >= l[i - 1].right - 1); }), 'los colores no se tapan');
-    await p.screenshot({ path: `${out}/iphone.png` }); await p.reload(); await p.tap('.kid'); await p.tap('.sheet[data-w]'); await p.waitForSelector('#edit'); await p.waitForTimeout(800); assert.equal(await print(p), before, 'el dibujo guardado es idéntico');
+    await p.screenshot({ path: `${out}/iphone.png` }); await p.reload(); await p.tap('.kid'); await p.tap('.sheet[data-w]'); await p.waitForSelector('#edit'); await p.waitForTimeout(800); const after = await pixels(p); let max = 0, count = 0; for (let i = 0; i < before.length; i++) { const d = Math.abs(before[i] - after[i]); if (d) count++; if (d > max) max = d; } assert(max <= 2, `el dibujo guardado cambia: ${count} valores, hasta ${max} niveles`); console.log(`  guardado: ${count} valores distintos, máximo ${max}`);
     await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(400); const r = await p.locator('#paper').boundingBox(); assert(r.height > 180 && r.y >= 0, `papel de ${Math.round(r.height)} px de alto`); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: `${out}/iphone-girado.png` }); await c.close();
   }
 };
