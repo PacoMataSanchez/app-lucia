@@ -9,7 +9,11 @@ describe('perfiles por edad', () => {
     expect(AGES.map(bandOf).join('')).toBe('aaabbbcccc');
   });
   it('nunca esconde láminas, sea cual sea la edad', () => {
-    for (const age of AGES) { const r = sheetsFor(age); expect(r.forYou.length).toBeGreaterThan(0); expect(new Set([...r.forYou, ...r.more].map(s => s.id)).size).toBe(SHEETS.length); }
+    for (const age of AGES) { const r = sheetsFor(age); expect(r.forYou.length).toBeGreaterThan(0); expect(new Set([...r.forYou, ...r.more].map(s => s.id)).size).toBe(SHEETS.filter(s => !s.retired).length); }
+  });
+  it('no ofrece las láminas sustituidas, pero las conserva para los dibujos guardados', () => {
+    const r = sheetsFor(8), ids = [...r.forYou, ...r.more].map(s => s.id);
+    for (const id of ['coche', 'globo']) { expect(ids).not.toContain(id); expect(SHEETS.some(s => s.id === id)).toBe(true); }
   });
   it('cada franja de edad tiene láminas propias en varias categorías', () => {
     for (const age of [4, 8, 11]) { const r = sheetsFor(age).forYou; expect(r.length).toBeGreaterThanOrEqual(7); expect(new Set(r.map(s => s.cat)).size).toBeGreaterThanOrEqual(3); }

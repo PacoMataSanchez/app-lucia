@@ -144,6 +144,30 @@ const reef = P('M0 920 Q200 850 420 920 T860 930 T1400 900 V1050 H0Z') + [[150, 
   + eye(385, 470, 40) + C(385, 470, 56, 'fill="none"') + L('M300 565 Q340 605 385 580') + E(420, 600, 26, 16) + P('M610 540 C680 500 760 540 780 610 C720 660 640 640 600 590Z') + L('M630 560 Q700 565 760 605') + L('M625 585 Q680 605 730 625')
   + [[330, 1000], [1090, 1000]].map(([x, y]) => P(`M${x - 20} ${y} C${x - 20} ${y - 60} ${x - 90} ${y - 60} ${x - 90} ${y - 130} a18 18 0 0 1 36 0 C${x - 54} ${y - 100} ${x - 20} ${y - 100} ${x - 18} ${y - 130} V${y - 190} a18 18 0 0 1 36 0 V${y - 130} C${x + 20} ${y - 100} ${x + 54} ${y - 100} ${x + 54} ${y - 150} a18 18 0 0 1 36 0 C${x + 90} ${y - 60} ${x + 20} ${y - 60} ${x + 20} ${y}Z`)).join('') + star(560, 990, 56, .55) + range(5).map(i => C(560 + 28 * Math.cos(i * 1.257 - 1.57), 990 + 28 * Math.sin(i * 1.257 - 1.57), 6)).join('') + G(P('M0 50 C-80 40 -95 -40 -60 -60 C-45 -85 -15 -85 0 -70 C15 -85 45 -85 60 -60 C95 -40 80 40 0 50Z') + L('M0 48 V-68') + L('M-12 46 L-56 -52') + L('M12 46 L56 -52'), 'translate(880 985) scale(.85)') + C(740, 1010, 20) + C(700, 985, 12);
 
+/** Cabezas de los dos amigos que viajan juntos. */
+const bearHead = (x: number, y: number, r: number) => C(x - r * .72, y - r * .72, r * .34) + C(x + r * .72, y - r * .72, r * .34) + E(x, y, r * 1.06, r) + eye(x - r * .4, y - r * .1, r * .16) + eye(x + r * .4, y - r * .1, r * .16) + E(x, y + r * .34, r * .42, r * .3) + nose(x, y + r * .22, r / 190) + E(x - r * .74, y + r * .24, r * .15, r * .1) + E(x + r * .74, y + r * .24, r * .15, r * .1);
+const bunnyHead = (x: number, y: number, r: number) => [-1, 1].map(k => E(x + k * r * .42, y - r * 1.35, r * .27, r * .68, k * 9) + E(x + k * r * .42, y - r * 1.32, r * .12, r * .42, k * 9)).join('') + E(x, y, r * 1.06, r) + eye(x - r * .4, y, r * .16) + eye(x + r * .4, y, r * .16) + smile(x, y + r * .3, r * .2) + E(x - r * .72, y + r * .32, r * .15, r * .1) + E(x + r * .72, y + r * .32, r * .15, r * .1);
+const palm = (x: number, y: number, s: number) => G(P('M-22 0 C10 -120 0 -220 -14 -300 H22 C40 -220 50 -120 34 0Z') + L('M-4 -80 H34') + L('M4 -150 H36') + L('M2 -220 H32') + [[-190, 30], [190, 30], [-150, -110], [150, -110]].map(([a, b]) => P(`M4 -300 Q${a * .5} ${-400 + b * .5} ${a} ${-300 + b} Q${a * .5} ${-310 + b * .4} 4 -300Z`)).join('') + C(-16, -288, 20) + C(24, -288, 20), `translate(${x} ${y}) scale(${s})`);
+
+const shield = 'M440 535 L498 312 Q506 285 538 285 H862 Q894 285 902 312 L960 535Z';
+const trip = sun(180, 170, 74) + cloud(1200, 170, .95, 20) + P('M0 690 Q250 560 520 650 T1000 640 T1400 660 V1050 H0Z') + palm(140, 830, 1.05) + palm(1255, 830, 1.05) + P('M470 700 L70 1050 H1330 L930 700Z') + P('M690 900 H710 L730 1050 H670Z')
+  + R(520, 108, 175, 112, 18) + L('M565 108 V220') + L('M650 108 V220') + P('M580 108 V80 H635 V108') + C(790, 150, 70) + P('M790 80 Q740 150 790 220') + P('M790 80 Q840 150 790 220') + R(480, 214, 440, 34, 17)
+  + M(R(330, 830, 145, 155, 42) + L('M335 900 H470')) + M(P('M418 500 L352 492 Q318 486 322 440 Q326 402 362 404 L400 410 Q424 416 424 446Z'))
+  + P('M390 560 L455 296 Q470 240 530 240 H870 Q930 240 945 296 L1010 560Z') + '<clipPath id="sh"><path d="' + shield + '"/></clipPath>' + P(shield) + `<g clip-path="url(#sh)">${bearHead(588, 440, 84) + bunnyHead(815, 462, 74) + C(588, 560, 62) + C(588, 560, 42)}</g>` + P(shield, 'fill="none"')
+  + P('M285 650 Q285 545 400 535 H1000 Q1115 545 1115 650 V830 Q1115 885 1060 885 H340 Q285 885 285 830Z') + L('M400 600 Q700 548 1000 600') + flower(700, 640, 50, 6)
+  + M(C(420, 690, 88) + C(420, 690, 60) + star(420, 690, 40)) + P('M560 720 Q700 750 840 720 Q830 800 700 800 Q570 800 560 720Z') + L('M630 736 V786') + L('M700 740 V798') + L('M770 736 V786')
+  + R(265, 815, 870, 66, 33) + R(605, 806, 190, 84, 14) + heart(700, 858, .8);
+
+const bag = 'M700 20 C980 20 1060 200 1030 340 C1005 470 860 560 790 620 H610 C540 560 395 470 370 340 C340 200 420 20 700 20Z';
+const mini = (x: number, y: number, s: number) => G(P('M0 -130 C95 -130 120 -60 105 -10 C92 40 45 65 25 95 H-25 C-45 65 -92 40 -105 -10 C-120 -60 -95 -130 0 -130Z') + L('M0 -130 C-50 -90 -45 40 -10 95') + L('M0 -130 C50 -90 45 40 10 95') + L('M-22 95 L-20 125') + L('M22 95 L20 125') + R(-30, 122, 60, 44, 8), `translate(${x} ${y}) scale(${s})`);
+const sag = (x: number, mid: number) => mid - 53 * ((x - 700) / 370) ** 2;
+const flight = sun(150, 150, 66) + cloud(1225, 130, .8) + mini(175, 470, 1.05) + mini(1230, 420, .85) + L('M1080 640 q26 -32 48 0 q22 -32 50 0') + L('M270 730 q24 -30 44 0 q20 -30 46 0')
+  + '<clipPath id="bg"><path d="' + bag + '"/></clipPath>' + P(bag) + M(L('M700 20 C530 70 480 400 652 620')) + `<g clip-path="url(#bg)">${range(9).map(i => { const x = 700 + (i - 4) * 82; return P(`M${x - 41} ${sag(x, 400)} v20 a41 41 0 0 0 82 0 v-20Z`); }).join('') + P('M320 225 Q700 335 1080 225 V355 Q700 475 320 355Z')}</g>` + P(bag, 'fill="none"')
+  + [[700, .95], [580, .85], [820, .85], [470, .7], [930, .7]].map(([x, s]) => heart(x, sag(x, 352), s)).join('')
+  + L('M622 650 L560 815') + L('M778 650 L840 815') + P('M592 612 H808 L792 660 H608Z')
+  + bearHead(622, 762, 66) + bunnyHead(778, 772, 60) + R(545, 840, 310, 150, 34) + L('M553 890 H847') + L('M553 940 H847') + [620, 700, 780].map(x => L(`M${x} 846 V890`) + L(`M${x} 940 V986`)).join('') + [660, 740].map(x => L(`M${x} 890 V940`)).join('') + R(528, 820, 344, 46, 23) + [575, 668, 735, 825].map(x => E(x, 824, 24, 19)).join('')
+  + cloud(190, 960, 1.35) + cloud(1210, 960, 1.35) + star(420, 760, 34) + star(985, 770, 34) + star(385, 640, 24) + star(1010, 610, 24);
+
 export const MORE: Draft[] = [
   { id: 'zorro', name: 'Zorrito del bosque', cat: 'Animales', lv: 2, w: 7, s: fox },
   { id: 'perrito', name: 'Perrito y su hueso', cat: 'Animales', lv: 1, w: 11, s: puppy },
@@ -161,8 +185,10 @@ export const MORE: Draft[] = [
   { id: 'mandala-sol', name: 'Mandala sonriente', cat: 'Mandalas', lv: 1, w: 10, s: easyMandala },
   { id: 'mandala-amor', name: 'Mandala de corazones', cat: 'Mandalas', lv: 2, w: 7, s: heartMandala },
   { id: 'mandala-estrella', name: 'Mandala de estrellas', cat: 'Mandalas', lv: 3, w: 5, s: starMandala },
-  { id: 'coche', name: 'Coche de vacaciones', cat: 'Aventuras', lv: 1, w: 10, s: car },
-  { id: 'globo', name: 'Viaje en globo', cat: 'Aventuras', lv: 2, w: 7, s: balloon },
+  { id: 'coche', name: 'Coche de vacaciones', cat: 'Aventuras', lv: 1, w: 10, s: car, retired: true },
+  { id: 'viaje', name: 'Coche de vacaciones', cat: 'Aventuras', lv: 1, w: 9, s: trip },
+  { id: 'globo', name: 'Viaje en globo', cat: 'Aventuras', lv: 2, w: 7, s: balloon, retired: true },
+  { id: 'vuelo', name: 'Viaje en globo', cat: 'Aventuras', lv: 2, w: 6, s: flight },
   { id: 'pirata', name: 'Barco del gato pirata', cat: 'Aventuras', lv: 2, w: 7, s: pirate },
   { id: 'ciudad', name: 'Ciudad de noche', cat: 'Aventuras', lv: 3, w: 5, s: city }
 ];

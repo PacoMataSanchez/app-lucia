@@ -4,7 +4,7 @@ import { P, L, C, E, G, M, K, eye, smile, U, cloud, star, heart, ring, flower, s
 import { MORE } from './sheets-more';
 
 export type Level = 1 | 2 | 3;
-export interface Sheet { id: string; name: string; cat: string; lv: Level; w: number; svg: string }
+export interface Sheet { id: string; name: string; cat: string; lv: Level; w: number; svg: string; /** Sustituida: solo se usa para abrir dibujos ya guardados. */ retired?: boolean }
 
 export type Draft = Omit<Sheet, 'svg'> & { s: string };
 

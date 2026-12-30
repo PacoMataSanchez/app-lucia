@@ -9,6 +9,6 @@ export const startOf = (age: number) => ({ a: { tool: 'cubo', help: true }, b: {
 export const CATEGORIES = [...new Set(SHEETS.map(s => s.cat))];
 
 export function sheetsFor(age: number, cat?: string): { forYou: Sheet[]; more: Sheet[] } {
-  const lv = levelOf(age), all = SHEETS.filter(s => !cat || s.cat === cat);
+  const lv = levelOf(age), all = SHEETS.filter(s => !s.retired && (!cat || s.cat === cat));
   return { forYou: all.filter(s => s.lv === lv), more: all.filter(s => s.lv !== lv).sort((a, b) => Math.abs(a.lv - lv) - Math.abs(b.lv - lv)) };
 }
