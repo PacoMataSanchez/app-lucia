@@ -1,0 +1,54 @@
+// Prueba la versión compilada en un navegador real: pintar, deshacer, guardar, dedos, perfiles, tamaños y sin conexión.
+// Uso: npm run build && npm run e2e
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const out = 'e2e/salida'; mkdirSync(out, { recursive: true });
+const server = await preview({ preview: { port: 4199, strictPort: true }, logLevel: 'error' }), url = 'http://localhost:4199/';
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+const errors = [];
+const page = async o => { const c = await browser.newContext({ viewport: { width: 1180, height: 820 }, ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); return [c, p]; };
+const painted = p => p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+const print = p => p.evaluate(() => { const d = document.querySelector('#paint').getContext('2d').getImageData(0, 0, 1400, 1050).data; let h = 7; for (const v of d) h = (h * 31 + v) | 0; return h; });
+const at = async (p, x, y) => { const r = await p.locator('#paper').boundingBox(); return [r.x + x * r.width / 1400, r.y + y * r.height / 1050]; };
+const drag = async (p, a, b) => { await p.mouse.move(...await at(p, ...a)); await p.mouse.down(); await p.mouse.move(...await at(p, ...b), { steps: 12 }); await p.mouse.up(); };
+const enter = async (p, name, age) => { await p.fill('#nm', name); await p.click(`.ages [data-n="${age}"]`); await p.click('text=A pintar'); };
+const openSheet = async (p, s) => { await p.click(`.sheet[data-s="${s}"]:not([data-w])`); await p.waitForSelector('#edit'); await p.waitForFunction(() => { const d = document.querySelector('#lines').getContext('2d').getImageData(0, 0, 1400, 1050).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; }); };
+
+const tests = {
+  async 'pinta, deshace, guarda y sigue sin conexión'() {
+    const [c, p] = await page(); await enter(p, 'Luna', 8); await openSheet(p, 'gato');
+    await p.click('[data-t=cubo]'); await p.click('#pal [data-c="#7a5cff"]'); await p.mouse.click(...await at(p, 60, 60)); assert(await painted(p) > 200000, 'el relleno pinta el fondo');
+    for (const t of ['lapiz', 'cera', 'rotulador', 'pincel', 'spray', 'brillo', 'neon', 'arcoiris', 'patron']) {
+      await p.click(`[data-t=${t}]`); await p.click('#pal [data-c="#ff8a3d"]'); const n = await print(p); await drag(p, [520, 340], [860, 360]); assert.notEqual(await print(p), n, `${t} pinta`);
+      await p.click('#undo'); assert.equal(await print(p), n, `${t} se deshace`); await p.click('#redo');
+    }
+    const n = await painted(p); await p.click('[data-t=goma]'); await drag(p, [520, 340], [860, 360]); assert(await painted(p) < n, 'la goma borra');
+    await p.click('#undo'); await p.click('[data-t=gota]'); await p.mouse.click(...await at(p, 60, 60)); assert.equal(await p.getAttribute('#pal [data-c="#7a5cff"]', 'aria-pressed'), 'true', 'copia el color');
+    await p.waitForTimeout(1200); await p.screenshot({ path: `${out}/tablet.png` }); const before = await painted(p);
+    await p.waitForFunction(() => navigator.serviceWorker.controller); await c.setOffline(true); await p.reload(); await p.click('.kid'); await p.click('.sheet[data-w]');
+    await p.waitForFunction(k => { const d = document.querySelector('#paint')?.getContext('2d').getImageData(0, 0, 1400, 1050).data; let m = 0; if (d) for (let i = 3; i < d.length; i += 4) if (d[i]) m++; return m === k; }, before);
+    await drag(p, [100, 700], [180, 760]); await p.click('#back'); assert.equal(await p.locator('.sheet[data-w]').count(), 1, 'sigue el mismo dibujo'); await p.screenshot({ path: `${out}/inicio.png` }); await c.close();
+  },
+  async 'el pellizco hace zoom y no pinta'() {
+    const [c, p] = await page({ hasTouch: true }); await enter(p, 'Sol', 8); await openSheet(p, 'gato'); const cdp = await c.newCDPSession(p);
+    const t = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) }), tr = () => p.evaluate(() => document.querySelector('#paper').style.transform), a = await tr();
+    await t('touchStart', [[400, 400]]); await t('touchMove', [[406, 402]]); await t('touchStart', [[400, 400], [500, 400]]); await t('touchMove', [[340, 400], [570, 410]]); await t('touchEnd', []);
+    assert.notEqual(await tr(), a); assert.equal(await painted(p), 0); await p.click('#zfit'); await t('touchStart', [[300, 400]]); await t('touchMove', [[420, 470]]); await t('touchEnd', []); assert(await painted(p) > 0, 'un dedo pinta'); await c.close();
+  },
+  async 'la edad ajusta la app sin quitar nada'() {
+    const [c, p] = await page(); await enter(p, 'Pau', 4); assert.equal(await p.locator('.sheet').count(), 13); await openSheet(p, 'dino'); assert.equal(await p.locator('#tray button').count(), 8);
+    await p.click('[data-t=mas]'); assert.equal(await p.locator('#tray button').count(), 13); await p.click('#back'); await p.click('#toWho'); await p.click('#adult');
+    const [a, b] = (await p.textContent('#gate label')).match(/\d+/g); await p.fill('#gateA', '1'); await p.click('#gate .btn:not(.alt)'); assert(await p.isVisible('text=No es correcto'));
+    await p.fill('#gateA', String(a * b)); await p.click('#gate .btn:not(.alt)'); await p.selectOption('#adList select', '11'); await p.click('#adX'); assert.match(await p.textContent('.kid'), /11 años/); await c.close();
+  },
+  async 'cabe en móvil y tablet'() {
+    for (const [w, h] of [[360, 740], [844, 390], [820, 1180]]) { const [c, p] = await page({ viewport: { width: w, height: h } }); await enter(p, 'Mar', 8); await openSheet(p, 'hada'); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); const r = await p.locator('#paper').boundingBox(); assert(r.width > 250, `papel de ${Math.round(r.width)} px a ${w}x${h}`); await p.screenshot({ path: `${out}/${w}x${h}.png` }); await c.close(); }
+  }
+};
+let failed = 0;
+await Promise.all(Object.entries(tests).map(async ([n, f]) => { try { await f(); console.log('✓', n); } catch (e) { failed++; console.error('✗', n, '\n ', e.message); } }));
+if (errors.length) { failed++; console.error('Errores en la página:', errors); }
+await browser.close(); await server.close(); process.exit(failed ? 1 : 0);
